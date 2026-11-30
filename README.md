@@ -10,6 +10,10 @@ A small, public collection of Unicode characters and emoji data in JSON format.
 
 The datasets include emoji, symbols, letters, punctuation, and some empty strings. They are **not** a curated Unicode emoji only list. Category names and dataset contents are preserved as supplied.
 
+## Browser interface
+
+Open `index.html` through a local web server, for example run `python -m http.server 8000` in the repository directory and visit `http://localhost:8000`. The page lets visitors filter categories, search characters, and copy a selection. You can also publish the root directory through GitHub Pages in repository Settings > Pages.
+
 ## Usage
 
 No installation or third party dependencies are required to read the JSON files.
