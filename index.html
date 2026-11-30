@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Browse and copy Unicode emoji and symbols by category.">
+<title>Emoji Picker</title>
+<style>
+:root{font-family:system-ui,sans-serif;color-scheme:light dark}body{max-width:1000px;margin:auto;padding:1.5rem}header{margin-bottom:1.5rem}input,select,button{font:inherit;padding:.65rem;border-radius:.5rem}input{width:min(100%,30rem);box-sizing:border-box}select{max-width:100%}.toolbar{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.4rem,1fr));gap:.4rem;margin-top:1rem}.emoji{font-size:1.65rem;min-height:3.4rem;cursor:pointer;border:1px solid #8885;background:transparent}.emoji:hover,.emoji:focus-visible{outline:2px solid #5579d7}#status{min-height:1.5rem}footer{margin-top:2rem;font-size:.9rem}a{color:inherit}
+</style>
+</head>
+<body>
+<header><h1>Emoji Picker</h1><p>Browse Unicode emoji and symbols. Select an item to copy it.</p></header>
+<main>
+<div class="toolbar">
+<label for="search">Search <input id="search" type="search" placeholder="Filter characters or categories"></label>
+<label for="category">Category <select id="category"><option value="">All categories</option></select></label>
+</div>
+<p id="status" role="status" aria-live="polite">Loading data…</p>
+<div id="results" class="grid" aria-label="Available characters"></div>
+</main>
+<footer><p>Some entries are letters or symbols rather than emoji. Appearance depends on your device and fonts.</p><p><a href="https://github.com/DesertWolf420/emoji-picker">Source and contributions on GitHub</a></p></footer>
+<script>
+"use strict";
+const search = document.querySelector("#search");
+const category = document.querySelector("#category");
+const results = document.querySelector("#results");
+const status = document.querySelector("#status");
+let entries = [];
+function render() {
+  const q = search.value.trim().toLocaleLowerCase();
+  const chosen = category.value;
+  const filtered = entries.filter(item => (!chosen || item.category === chosen) && (!q || item.value.toLocaleLowerCase().includes(q) || item.category.toLocaleLowerCase().includes(q)));
+  results.replaceChildren();
+  const fragment = document.createDocumentFragment();
+  for (const item of filtered.slice(0, 500)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "emoji";
+    button.textContent = item.value;
+    button.title = item.category + ": " + item.value;
+    button.setAttribute("aria-label", "Copy " + item.value + " from " + item.category);
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(item.value);
+        status.textContent = "Copied: " + item.value;
+      } catch {
+        status.textContent = "Clipboard unavailable. Select and copy this character: " + item.value;
+      }
+    });
+    fragment.appendChild(button);
+  }
+  results.appendChild(fragment);
+  status.textContent = filtered.length + " characters found" + (filtered.length > 500 ? " (showing first 500; refine your search)" : "");
+}
+async function load() {
+  try {
+    const response = await fetch("./emojis_categorized.json");
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+    if (!data || Array.isArray(data) || typeof data !== "object") throw new Error("Unexpected data format");
+    entries = [];
+    for (const [name, values] of Object.entries(data)) {
+      if (!Array.isArray(values)) continue;
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      category.appendChild(option);
+      for (const value of values) {
+        if (typeof value === "string" && value.trim()) entries.push({category:name,value});
+      }
+    }
+    render();
+  } catch (error) {
+    status.textContent = "Could not load emoji data: " + error.message + ". Serve this directory with a local web server or GitHub Pages.";
+  }
+}
+search.addEventListener("input", render);
+category.addEventListener("change", render);
+load();
+</script>
+</body>
+</html>
